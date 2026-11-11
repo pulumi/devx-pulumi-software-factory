@@ -6,4 +6,4 @@
 # triage:jevApiKey is a secret and stays out of the repo. Set it on the stack:
 #   pulumi config set --secret jevApiKey <key> -s pequod/triage/dev
 environment:
-  - cloud-access/aws-access
+  - aws-login/pulumi-dev-sandbox-env

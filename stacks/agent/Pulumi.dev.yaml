@@ -3,4 +3,4 @@
 # set here. The rest of this stack's config is written by the pipeline
 # (delivery/index.ts).
 environment:
-  - cloud-access/aws-access
+  - aws-login/pulumi-dev-sandbox-env

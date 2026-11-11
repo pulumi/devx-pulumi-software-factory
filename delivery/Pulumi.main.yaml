@@ -1,5 +1,5 @@
 config:
-  software-factory-delivery:org: pequod
+  software-factory-delivery:org: pulumi
   software-factory-delivery:env: dev
   software-factory-delivery:owner: pyoakum@pulumi.com
   software-factory-delivery:factoryProject: agent-factory-demo
