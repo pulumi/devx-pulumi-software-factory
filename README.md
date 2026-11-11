@@ -34,7 +34,7 @@ The `llm` stack dominates: about **$2.2 per hour** while up (two L4 GPU nodes, a
 - Node.js 20+ (22 recommended), Python 3.12, Docker, `kubectl`, `helm`, `aws`
 - A Hugging Face token only if you swap in a gated model
 - A [Jev](https://docs.typesafe.ai) API key for the triage stack (Jev is early access)
-- The [`pulumi-nvidia-aicr`](https://github.com/pulumi/pulumi-nvidia-aicr) provider, cloned and built locally: `git clone https://github.com/pulumi/pulumi-nvidia-aicr && make -C pulumi-nvidia-aicr provider`. This example targets the 0.4.x line, which is not on PyPI yet, so `stacks/llm/setup.sh` installs the Python SDK and plugin from that checkout (`PROVIDER_REPO=<path to the clone> stacks/llm/setup.sh`). Once 0.4.0 is released you can pin the package in `requirements.txt` instead.
+- Nothing to do for the NVIDIA AICR provider: `stacks/llm` pins the released [`pulumi-labs-nvidia-aicr`](https://pypi.org/project/pulumi-labs-nvidia-aicr/) 0.3.x SDK, which resolves its own plugin from the GitHub releases of [pulumi-labs/pulumi-nvidia-aicr](https://github.com/pulumi-labs/pulumi-nvidia-aicr). `stacks/llm/setup.sh` only creates the venv.
 
 Run `scripts/preflight.sh` for a read-only check of your tools and AWS quota.
 
@@ -93,7 +93,7 @@ Factory's Work board shows issues once a GitHub App is installed on a repository
 ```bash
 npm install && for d in apps/agent apps/triage stacks/agent stacks/factory stacks/platform stacks/triage; do (cd $d && npm install); done
 npm test                          # 90 tests: orchestration, bootstrap, compat checks, the three apps, and Pulumi mock tests for each TypeScript stack
-(cd stacks/llm && ./setup.sh && ./venv/bin/pytest)   # the Python stack (needs the AICR provider checkout)
+(cd stacks/llm && ./setup.sh && ./venv/bin/pytest)   # the Python stack
 ```
 
 `scripts/leakcheck.sh` fails if a value from your `.env` or a common token pattern appears in the working tree.

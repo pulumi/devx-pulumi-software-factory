@@ -27,6 +27,8 @@ const approvers = cfg.getObject<string[]>("approvers") ?? ["pyoakum"];
 const factoryProject = cfg.get("factoryProject") ?? "agent-factory-demo";
 /** Branch the release is cut from. Point at a test branch to try the pipeline. */
 const branch = cfg.get("branch") ?? "main";
+/** Repository the release is cut from, as `owner/repo`. */
+const repository = cfg.get("repository") ?? "pulumi/devx-pulumi-software-factory";
 
 /** `project/stack` — what a Stacks entry's `stack` wants (org is implied). */
 const target = (project: string) => `${project}/${env}`;
@@ -38,7 +40,7 @@ const ref = (project: string) => `${org}/${project}/${env}`;
 // One repo, one release. Path globs keep doc and script edits from kicking off
 // a 45-minute GPU bring-up; everything under stacks/, apps/ and delivery/ does.
 const repo = new delivery.GitHubSource("factory", {
-    repository: "pulumi/devx-pulumi-software-factory",
+    repository,
     branch,
     trigger: { paths: ["stacks/**", "apps/**", "delivery/**", "factory-prompt.md"] },
 });
@@ -75,12 +77,9 @@ const demo = new delivery.Stage("demo", {
 
 // ---------------------------------------------------------------- cluster
 
-// stacks/llm targets the unreleased AICR 0.4.x line; PyPI is still on
-// pulumi-labs-nvidia-aicr 0.3.2. Until 0.4.0 ships, the runner builds the
-// provider from source, which is why this entry needs the all-languages image
-// (Go for `make provider`, Python for the stack itself).
-const AICR_REPO = "https://github.com/pulumi/pulumi-nvidia-aicr";
-
+// Nothing special for the runner: stacks/llm pins the released AICR SDK
+// (pulumi-labs-nvidia-aicr 0.3.x), which resolves its own plugin from GitHub
+// releases, so `pulumi install` on the default image is enough.
 const llm = new delivery.Stacks("llm", {
     stage: cluster,
     stacks: {
@@ -88,12 +87,6 @@ const llm = new delivery.Stacks("llm", {
             stack: target("llm"),
             source: repo,
             directory: "stacks/llm",
-            image: { reference: "pulumi/pulumi:3.272.0" },
-            preRunCommands: [
-                `git clone --depth=1 ${AICR_REPO} /tmp/aicr`,
-                "make -C /tmp/aicr provider",
-                "PROVIDER_REPO=/tmp/aicr ./setup.sh",
-            ],
             timeout: 3600, // a cold bring-up is ~45 min
             config: {
                 "llm:owner": owner,

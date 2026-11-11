@@ -1,0 +1,9 @@
+config:
+  software-factory-delivery:org: pequod
+  software-factory-delivery:env: dev
+  software-factory-delivery:owner: pyoakum@pulumi.com
+  software-factory-delivery:factoryProject: agent-factory-demo
+  software-factory-delivery:repository: pulumi/pjy-backup
+  software-factory-delivery:branch: delivery-as-code
+  software-factory-delivery:approvers:
+    - pyoakum-pulumi-corp

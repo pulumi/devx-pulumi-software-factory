@@ -1,0 +1,9 @@
+# Cloud credentials for the Delivery run. The environment does an aws-login
+# OIDC exchange and also supplies aws:region and aws:defaultTags, so neither is
+# set here. The rest of this stack's config is written by the pipeline
+# (delivery/index.ts).
+#
+# triage:jevApiKey is a secret and stays out of the repo. Set it on the stack:
+#   pulumi config set --secret jevApiKey <key> -s pequod/triage/dev
+environment:
+  - cloud-access/aws-access

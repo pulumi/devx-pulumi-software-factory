@@ -76,16 +76,7 @@ environment:
 The pipeline's service principal must be allowed to open it, or the update fails
 with "you do not have permission to open environment".
 
-### 3. The AICR provider is not on PyPI
-
-`stacks/llm` targets AICR 0.4.x; PyPI has `pulumi-labs-nvidia-aicr` **0.3.2**.
-Until 0.4.0 ships, the `llm` entry clones and builds the provider in
-`preRunCommands`, which is why it runs on `pulumi/pulumi:3.272.0` (Go for
-`make provider`) rather than the Python image. That adds several minutes to
-every run. Once 0.4.0 is published, pin it in `requirements.txt` and delete the
-`image` and `preRunCommands` from the `llm` entry.
-
-### 4. `compat-check.ts` needs a `--from-env` mode
+### 3. `compat-check.ts` needs a `--from-env` mode
 
 A job's `PULUMI_ACCESS_TOKEN` is scoped to the pipeline stack only, so
 `compat-check.ts` cannot shell out to `pulumi stack output` for the five
@@ -108,7 +99,7 @@ const outputs = (stack: string): Outputs => {
 Its `checkOwnerTags` checks also call AWS. Either pass credentials to the job in
 `environment`, or run the job with the contract and reachability checks only.
 
-### 5. The EKS API endpoint must be reachable from the runner
+### 4. The EKS API endpoint must be reachable from the runner
 
 `bootstrap`, `verify` and `seed` all use `kubectl` against the cluster. The node
 group gets public IPs, so the API endpoint is almost certainly public — worth

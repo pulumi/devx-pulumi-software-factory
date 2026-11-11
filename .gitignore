@@ -9,6 +9,10 @@ venv/
 *.pyc
 Pulumi.*.yaml
 !Pulumi.yaml
+# A Delivery run checks this repo out and reads stack config from it, so the
+# config the run needs is tracked. Secrets stay on the stack, not in these.
+!stacks/*/Pulumi.dev.yaml
+!delivery/Pulumi.main.yaml
 Pulumi.*.yaml.bak
 kubeconfig*
 .DS_Store

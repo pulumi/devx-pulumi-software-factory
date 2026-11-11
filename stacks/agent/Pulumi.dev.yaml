@@ -1,0 +1,6 @@
+# Cloud credentials for the Delivery run. The environment does an aws-login
+# OIDC exchange and also supplies aws:region and aws:defaultTags, so neither is
+# set here. The rest of this stack's config is written by the pipeline
+# (delivery/index.ts).
+environment:
+  - cloud-access/aws-access

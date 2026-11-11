@@ -51,14 +51,12 @@ echo "Local toolchain"
 for tool in pulumi kubectl python3; do command -v "$tool" >/dev/null && ok "$tool" || bad "$tool missing"; done
 
 echo "AICR provider plugin"
-if plugin=$(pulumi plugin ls 2>/dev/null | grep -E '^nvidia-aicr\s+resource\s+0\.0\.1-dev'); then
-    ok "$(echo "$plugin" | awk '{print $1, $3, "installed", $5, $6, $7, $8}')"
-    bin=${PROVIDER_REPO:?set PROVIDER_REPO}/bin/pulumi-resource-nvidia-aicr
-    if [ -x "$bin" ] && [ "$bin" -nt ~/.pulumi/plugins/resource-nvidia-aicr-v0.0.1-dev/pulumi-resource-nvidia-aicr ]; then
-        warn "provider binary in the checkout is newer than the installed plugin (run ./setup.sh)"
-    fi
+# The SDK pinned in requirements.txt resolves this from the GitHub releases of
+# pulumi-labs/pulumi-nvidia-aicr; pulumi installs it on first use if missing.
+if plugin=$(pulumi plugin ls 2>/dev/null | grep -E '^nvidia-aicr[[:space:]]+resource[[:space:]]+0\.3\.'); then
+    ok "$(echo "$plugin" | awk '{print $1, $3, "installed"}')"
 else
-    bad "plugin nvidia-aicr 0.0.1-dev not installed (run ./setup.sh)"
+    warn "plugin nvidia-aicr 0.3.x not installed yet (pulumi will fetch it on the first up)"
 fi
 
 [ -x venv/bin/python ] && ok "venv present" || bad "venv missing (run ./setup.sh)"
