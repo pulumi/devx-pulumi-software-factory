@@ -76,30 +76,7 @@ environment:
 The pipeline's service principal must be allowed to open it, or the update fails
 with "you do not have permission to open environment".
 
-### 3. `compat-check.ts` needs a `--from-env` mode
-
-A job's `PULUMI_ACCESS_TOKEN` is scoped to the pipeline stack only, so
-`compat-check.ts` cannot shell out to `pulumi stack output` for the five
-targets. `jobs/verify.sh` passes the outputs in as `LLM_OUTPUTS`,
-`PLATFORM_OUTPUTS` and `SERVICES_OUTPUTS`; the script needs a small change to
-read them:
-
-```ts
-const fromEnv = argv.includes("--from-env");
-const outputs = (stack: string): Outputs => {
-  if (fromEnv) {
-    if (stack === "llm") return JSON.parse(process.env.LLM_OUTPUTS!);
-    if (stack === "platform") return JSON.parse(process.env.PLATFORM_OUTPUTS!);
-    return JSON.parse(process.env.SERVICES_OUTPUTS!)[stack];
-  }
-  /* existing `pulumi stack output` path */
-};
-```
-
-Its `checkOwnerTags` checks also call AWS. Either pass credentials to the job in
-`environment`, or run the job with the contract and reachability checks only.
-
-### 4. The EKS API endpoint must be reachable from the runner
+### 3. The EKS API endpoint must be reachable from the runner
 
 `bootstrap`, `verify` and `seed` all use `kubectl` against the cluster. The node
 group gets public IPs, so the API endpoint is almost certainly public — worth

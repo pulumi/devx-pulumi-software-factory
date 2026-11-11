@@ -1,5 +1,10 @@
 // Cross-stack compatibility check against the LIVE stacks and cluster.
 //   . stacks/llm/creds.sh; KUBECONFIG=<file> tsx scripts/compat-check.ts [--org <org>] [--env dev] [--owner you@example.com]
+//
+// --from-env reads the stack outputs from LLM_OUTPUTS, PLATFORM_OUTPUTS and
+// SERVICES_OUTPUTS instead of shelling out to `pulumi stack output`. A Pulumi
+// Delivery job needs this: its PULUMI_ACCESS_TOKEN is scoped to the pipeline
+// stack, so it cannot read the five target stacks. See delivery/jobs/verify.sh.
 import { spawnSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +16,24 @@ const flag = (n: string, d: string) => { const i = argv.indexOf(`--${n}`); retur
 const org = flag("org", process.env.PULUMI_ORG ?? ""), env = flag("env", "dev"), owner = flag("owner", "you@example.com"), NS = "agent-platform";
 const run = (cmd: string, args: string[], cwd?: string) => spawnSync(cmd, args, { encoding: "utf8", cwd });
 
+const fromEnv = argv.includes("--from-env");
+
+const envOutputs = (stack: string): Outputs => {
+  const read = (name: string): unknown => {
+    const raw = process.env[name];
+    if (!raw) throw new Error(`--from-env: ${name} is not set`);
+    try { return JSON.parse(raw); } catch (e) { throw new Error(`--from-env: ${name} is not valid JSON: ${String((e as Error).message).slice(0, 120)}`); }
+  };
+  if (stack === "llm") return read("LLM_OUTPUTS") as Outputs;
+  if (stack === "platform") return read("PLATFORM_OUTPUTS") as Outputs;
+  const services = read("SERVICES_OUTPUTS") as Record<string, Outputs>;
+  const entry = services[stack];
+  if (entry === undefined) throw new Error(`--from-env: SERVICES_OUTPUTS has no entry '${stack}' (has: ${Object.keys(services).join(", ")})`);
+  return entry;
+};
+
 const outputs = (stack: string): Outputs => {
+  if (fromEnv) return envOutputs(stack);
   const r = run("pulumi", ["stack", "output", "--json", "-s", `${org}/${stack}/${env}`], join(root, "stacks", stack));
   if (r.status !== 0) throw new Error(`cannot read outputs of ${stack}: ${r.stderr.trim().slice(0, 200)}`);
   return JSON.parse(r.stdout);
@@ -41,11 +63,17 @@ try {
 } catch { checks.push({ name: "could read workloads", ok: false, detail: wl.stderr.slice(0, 100) }); }
 
 // Owner tag on AWS resources the stacks created (the sandbox reaper deletes untagged ones).
-const tg = run("aws", ["resourcegroupstaggingapi", "get-resources", "--region", "us-east-1", "--tag-filters", `Key=Owner,Values=${owner}`, "--output", "json"]);
-try {
-  const res: TaggedResource[] = JSON.parse(tg.stdout).ResourceTagMappingList.map((r: any) => ({ arn: r.ResourceARN, tags: Object.fromEntries(r.Tags.map((t: any) => [t.Key, t.Value])) }));
-  checks.push(...checkOwnerTags(res, owner, [String(S.llm.cluster_name), String(S.triage.auditTable), "repository/factory", "repository/agent", "repository/triage"]));
-} catch { checks.push({ name: "could query AWS tags", ok: false, detail: tg.stderr.slice(0, 120) }); }
+// A Delivery job gets no cloud credentials, so --from-env leaves this to a local run.
+if (fromEnv) {
+  console.log("skipped: AWS owner-tag checks (--from-env has no cloud credentials)\n");
+} else {
+  const region = process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? "us-east-1";
+  const tg = run("aws", ["resourcegroupstaggingapi", "get-resources", "--region", region, "--tag-filters", `Key=Owner,Values=${owner}`, "--output", "json"]);
+  try {
+    const res: TaggedResource[] = JSON.parse(tg.stdout).ResourceTagMappingList.map((r: any) => ({ arn: r.ResourceARN, tags: Object.fromEntries(r.Tags.map((t: any) => [t.Key, t.Value])) }));
+    checks.push(...checkOwnerTags(res, owner, [String(S.llm.cluster_name), String(S.triage.auditTable), "repository/factory", "repository/agent", "repository/triage"]));
+  } catch { checks.push({ name: "could query AWS tags", ok: false, detail: tg.stderr.slice(0, 120) }); }
+}
 
 const { text, failed } = summarize(checks);
 console.log(text);
